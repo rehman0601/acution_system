@@ -1,44 +1,44 @@
-# 🏷️ Real-Time Auction System
+#  Real-Time Auction System
 
 A high-concurrency, real-time bidding platform built with **FastAPI**, **Redis**, and **WebSockets**. Designed to handle simultaneous bids without race conditions using atomic Redis Lua scripting, with live bid updates pushed to all connected clients instantly.
 
 ---
 
-## ✨ Features
+##  Features
 
-- ⚡ **Race-condition-free bidding** — atomic Redis Lua scripts ensure only one winner per bid slot, even under heavy concurrency
-- 📡 **Real-time updates** — WebSocket push notifications broadcast new highest bids to all subscribers instantly
-- 🔀 **Dual-path architecture** — sub-millisecond bid responses via Redis fast-path; durable DB writes via async background tasks
-- 🗄️ **Persistent storage** — all users, auctions, and accepted bids are durably stored via SQLAlchemy ORM
-- 🔌 **Swap-ready** — built with SQLite for local dev; swap to PostgreSQL and real Redis for production with zero code changes
+-  **Race-condition-free bidding**  atomic Redis Lua scripts ensure only one winner per bid slot, even under heavy concurrency
+-  **Real-time updates**  WebSocket push notifications broadcast new highest bids to all subscribers instantly
+-  **Dual-path architecture**  sub-millisecond bid responses via Redis fast-path; durable DB writes via async background tasks
+-  **Persistent storage**  all users, auctions, and accepted bids are durably stored via SQLAlchemy ORM
+-  **Swap-ready**  built with SQLite for local dev; swap to PostgreSQL and real Redis for production with zero code changes
 
 ---
 
-## 🏗️ Architecture Overview
+##  Architecture Overview
 
 ```
 Client (REST + WebSocket)
-        │
-        ▼
+        
+        
   FastAPI (Uvicorn)
-   ├── REST Routes ────────────────────────────────┐
-   │    POST /auctions                             │
-   │    POST /auctions/{id}/bids  ──► Redis Lua   │
-   │    GET  /auctions/{id}       ◄── Redis read  │
-   │                                               │
-   └── WebSocket /ws/auctions/{id}/stream          │
-        ▲                                          │
-        │ Broadcast                                │
-        └── BackgroundTask ◄──────────────────────┘
-             ├── Write bid → SQLite / PostgreSQL
-             └── Push event → all WS subscribers
+    REST Routes 
+       POST /auctions                             
+       POST /auctions/{id}/bids   Redis Lua   
+       GET  /auctions/{id}        Redis read  
+                                                  
+    WebSocket /ws/auctions/{id}/stream          
+                                                  
+         Broadcast                                
+         BackgroundTask 
+              Write bid  SQLite / PostgreSQL
+              Push event  all WS subscribers
 ```
 
 For a full architecture walkthrough, see [System_Design_Auction_System.md](./System_Design_Auction_System.md).
 
 ---
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### Prerequisites
 
@@ -76,7 +76,7 @@ Interactive docs at **http://localhost:8000/docs**.
 
 ---
 
-## 📖 API Reference
+##  API Reference
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -128,38 +128,38 @@ A ready-to-run script is included at [`test_websocket_client.py`](./test_websock
 
 ---
 
-## 🧠 How Concurrency is Handled
+##  How Concurrency is Handled
 
 All bid validation runs through an **atomic Redis Lua script** executed via `EVAL`. Because Redis processes commands sequentially in a single thread, the Lua script is guaranteed to run without interruption:
 
 ```lua
 -- Simplified logic
-if auction.status != "ACTIVE" → return -1  (auction closed)
-if bid_amount <= highest_bid  → return 0   (too low)
-else update highest_bid       → return 1   (accepted ✅)
+if auction.status != "ACTIVE"  return -1  (auction closed)
+if bid_amount <= highest_bid   return 0   (too low)
+else update highest_bid        return 1   (accepted )
 ```
 
-This means even if 1,000 users bid at the exact same millisecond, Redis processes them one by one — no two bids can simultaneously claim the highest bid slot.
+This means even if 1,000 users bid at the exact same millisecond, Redis processes them one by one  no two bids can simultaneously claim the highest bid slot.
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 acution_system/
-├── main.py                      # FastAPI app: all routes + WebSocket + ConnectionManager
-├── models.py                    # SQLAlchemy ORM: User, Auction, Bid
-├── database.py                  # DB engine, session factory, Base
-├── redis_client.py              # Redis connection, Lua script, helper functions
-├── requirements.txt             # Python dependencies
-├── test_websocket_client.py     # Dev script for testing WebSocket connection
-├── System_Design_Auction_System.md  # Full system design document
-└── auction.db                   # SQLite DB (auto-created on first run)
+ main.py                      # FastAPI app: all routes + WebSocket + ConnectionManager
+ models.py                    # SQLAlchemy ORM: User, Auction, Bid
+ database.py                  # DB engine, session factory, Base
+ redis_client.py              # Redis connection, Lua script, helper functions
+ requirements.txt             # Python dependencies
+ test_websocket_client.py     # Dev script for testing WebSocket connection
+ System_Design_Auction_System.md  # Full system design document
+ auction.db                   # SQLite DB (auto-created on first run)
 ```
 
 ---
 
-## 🔧 Dependencies
+##  Dependencies
 
 | Package | Purpose |
 |---|---|
@@ -172,12 +172,12 @@ acution_system/
 
 ---
 
-## 🛣️ Production Roadmap
+##  Production Roadmap
 
 The current implementation uses `fakeredis` and SQLite for simplicity. For a production deployment:
 
-- [ ] Replace `fakeredis` → real **Redis** (with AOF persistence)
-- [ ] Replace SQLite → **PostgreSQL**
+- [ ] Replace `fakeredis`  real **Redis** (with AOF persistence)
+- [ ] Replace SQLite  **PostgreSQL**
 - [ ] Add **Alembic** for DB migrations
 - [ ] Add **Redis Pub/Sub** to support horizontal WebSocket scaling
 - [ ] Introduce **Kafka** between bid acceptance and DB writes for durability
@@ -188,6 +188,6 @@ The current implementation uses `fakeredis` and SQLite for simplicity. For a pro
 
 ---
 
-## 📄 License
+##  License
 
 MIT
